@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ethernet-tester"
+version = "0.1.0"
+description = "Namespace-isolated Ethernet performance tester using iperf3"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "ethernet-tester" }]
+dependencies = [
+  "PyYAML>=6.0",
+]
+
+[project.scripts]
+ethernet-tester = "ethernet_tester.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

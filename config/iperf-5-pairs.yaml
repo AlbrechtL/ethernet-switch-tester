@@ -1,0 +1,34 @@
+run:
+  namespace_prefix: ethperf
+  iperf_duration_seconds: 15
+  iperf_port_base: 5201
+  iperf_extra_args: ["-P", "1"]
+  timeout_seconds: 45
+  protocol: tcp
+
+pairs:
+  - id: pair01
+    client_if: enp1s0f0
+    server_if: enp1s0f1
+    client_ip: 10.210.1.1/30
+    server_ip: 10.210.1.2/30
+  - id: pair02
+    client_if: enp1s0f2
+    server_if: enp1s0f3
+    client_ip: 10.210.2.1/30
+    server_ip: 10.210.2.2/30
+  - id: pair03
+    client_if: enp3s0f0
+    server_if: enp3s0f1
+    client_ip: 10.210.3.1/30
+    server_ip: 10.210.3.2/30
+  - id: pair04
+    client_if: enp3s0f2
+    server_if: enp3s0f3
+    client_ip: 10.210.4.1/30
+    server_ip: 10.210.4.2/30
+  - id: pair05
+    client_if: enp4s0f0
+    server_if: enp4s0f1
+    client_ip: 10.210.5.1/30
+    server_ip: 10.210.5.2/30
