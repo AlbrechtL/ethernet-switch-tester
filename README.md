@@ -1,4 +1,4 @@
-# ethernet-tester
+# ethernet-switch-tester
 
 Linux Ethernet performance test harness using network namespaces and `iperf3`.
 
@@ -35,3 +35,4 @@ ethernet-tester run --config config/example.yaml --dry-run
 
 - This tool assumes each interface is dedicated to one test pair during a run.
 - Use direct cables or known Layer-2 topology between paired ports.
+- Set `run.iperf_bidir: true` in YAML to run `iperf3` in bidirectional mode (`--bidir`).

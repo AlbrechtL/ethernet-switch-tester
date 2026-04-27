@@ -12,6 +12,11 @@ class PairSummary:
     tx_bps: float | None
     rx_bps: float | None
     retransmits: int | None
+    reverse_tx_bps: float | None
+    reverse_rx_bps: float | None
+    reverse_retransmits: int | None
+    aggregate_tx_bps: float | None
+    aggregate_rx_bps: float | None
     error: str | None
 
 
@@ -38,6 +43,11 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
                     tx_bps=None,
                     rx_bps=None,
                     retransmits=None,
+                    reverse_tx_bps=None,
+                    reverse_rx_bps=None,
+                    reverse_retransmits=None,
+                    aggregate_tx_bps=None,
+                    aggregate_rx_bps=None,
                     error=f"iperf exit code {result.client_returncode}",
                 )
             )
@@ -46,10 +56,23 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
         end = result.parsed.get("end", {}) if isinstance(result.parsed, dict) else {}
         sent = end.get("sum_sent", {}) if isinstance(end, dict) else {}
         recv = end.get("sum_received", {}) if isinstance(end, dict) else {}
+        reverse_sent = _pick_first_mapping(
+            end,
+            ["sum_sent_bidir", "sum_sent_bidir_reverse", "sum_sent_reverse"],
+        )
+        reverse_recv = _pick_first_mapping(
+            end,
+            ["sum_received_bidir", "sum_received_bidir_reverse", "sum_received_reverse"],
+        )
 
         tx_bps = _as_float(sent.get("bits_per_second"))
         rx_bps = _as_float(recv.get("bits_per_second"))
         retransmits = _as_int(sent.get("retransmits"))
+        reverse_tx_bps = _as_float(reverse_sent.get("bits_per_second"))
+        reverse_rx_bps = _as_float(reverse_recv.get("bits_per_second"))
+        reverse_retransmits = _as_int(reverse_sent.get("retransmits"))
+        aggregate_tx_bps = _sum_optional(tx_bps, reverse_tx_bps)
+        aggregate_rx_bps = _sum_optional(rx_bps, reverse_rx_bps)
 
         parse_error = result.parsed.get("parse_error") if isinstance(result.parsed, dict) else True
         if parse_error:
@@ -60,6 +83,11 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
                     tx_bps=None,
                     rx_bps=None,
                     retransmits=None,
+                    reverse_tx_bps=None,
+                    reverse_rx_bps=None,
+                    reverse_retransmits=None,
+                    aggregate_tx_bps=None,
+                    aggregate_rx_bps=None,
                     error="Could not parse iperf JSON output",
                 )
             )
@@ -72,6 +100,11 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
                 tx_bps=tx_bps,
                 rx_bps=rx_bps,
                 retransmits=retransmits,
+                reverse_tx_bps=reverse_tx_bps,
+                reverse_rx_bps=reverse_rx_bps,
+                reverse_retransmits=reverse_retransmits,
+                aggregate_tx_bps=aggregate_tx_bps,
+                aggregate_rx_bps=aggregate_rx_bps,
                 error=None,
             )
         )
@@ -95,3 +128,22 @@ def _as_int(value: object) -> int | None:
     if isinstance(value, int):
         return value
     return None
+
+
+def _pick_first_mapping(payload: object, keys: list[str]) -> dict:
+    if not isinstance(payload, dict):
+        return {}
+
+    for key in keys:
+        value = payload.get(key)
+        if isinstance(value, dict):
+            return value
+
+    return {}
+
+
+def _sum_optional(left: float | None, right: float | None) -> float | None:
+    values = [item for item in (left, right) if item is not None]
+    if not values:
+        return None
+    return sum(values)

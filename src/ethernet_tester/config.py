@@ -22,6 +22,7 @@ class RunConfig:
     iperf_duration_seconds: int
     iperf_port_base: int
     iperf_extra_args: list[str]
+    iperf_bidir: bool
     timeout_seconds: int
     protocol: str
 
@@ -53,6 +54,13 @@ def _required_list_of_str(section: dict[str, Any], key: str) -> list[str]:
     return value
 
 
+def _optional_bool(section: dict[str, Any], key: str, default: bool = False) -> bool:
+    value = section.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"Invalid bool field: {key}")
+    return value
+
+
 def load_config(path: str | Path) -> AppConfig:
     path_obj = Path(path)
     if not path_obj.exists():
@@ -77,6 +85,7 @@ def load_config(path: str | Path) -> AppConfig:
         iperf_duration_seconds=_required_int(run_raw, "iperf_duration_seconds"),
         iperf_port_base=_required_int(run_raw, "iperf_port_base", min_value=1),
         iperf_extra_args=_required_list_of_str(run_raw, "iperf_extra_args"),
+        iperf_bidir=_optional_bool(run_raw, "iperf_bidir", default=False),
         timeout_seconds=_required_int(run_raw, "timeout_seconds"),
         protocol=_required_str(run_raw, "protocol").lower(),
     )

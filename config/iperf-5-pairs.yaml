@@ -3,6 +3,7 @@ run:
   iperf_duration_seconds: 15
   iperf_port_base: 5201
   iperf_extra_args: ["-P", "1"]
+  iperf_bidir: false
   timeout_seconds: 45
   protocol: tcp
 

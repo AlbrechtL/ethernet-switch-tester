@@ -61,6 +61,9 @@ async def run_client(
     if run_cfg.protocol == "udp":
         args.append("-u")
 
+    if run_cfg.iperf_bidir:
+        args.append("--bidir")
+
     args.extend(run_cfg.iperf_extra_args)
 
     proc = await asyncio.create_subprocess_exec(
