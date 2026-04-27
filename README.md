@@ -22,14 +22,15 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 
-ethernet-tester run --config config/example.yaml --dry-run
+# sudo does not inherit the venv PATH, so pass the binary explicitly:
+sudo "$(which ethernet-tester)" run --config config/example.yaml --dry-run
 ```
 
 ## Commands
 
-- `ethernet-tester run --config <path>`: Execute test.
-- `ethernet-tester run --config <path> --dry-run`: Validate and print actions.
-- `ethernet-tester cleanup --prefix ethperf`: Remove leftover namespaces from previous runs.
+- `sudo "$(which ethernet-tester)" run --config <path>`: Execute test.
+- `sudo "$(which ethernet-tester)" run --config <path> --dry-run`: Validate and print actions.
+- `sudo "$(which ethernet-tester)" cleanup --prefix ethperf`: Remove leftover namespaces from previous runs.
 
 ## Notes
 
