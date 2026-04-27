@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 
 from ethernet_tester.iperf import IperfRunResult
 
@@ -9,19 +10,20 @@ from ethernet_tester.iperf import IperfRunResult
 class PairSummary:
     pair_id: str
     success: bool
-    tx_bps: float | None
-    rx_bps: float | None
+    tx_mbps: float | None
+    rx_mbps: float | None
     retransmits: int | None
-    reverse_tx_bps: float | None
-    reverse_rx_bps: float | None
+    reverse_tx_mbps: float | None
+    reverse_rx_mbps: float | None
     reverse_retransmits: int | None
-    aggregate_tx_bps: float | None
-    aggregate_rx_bps: float | None
+    aggregate_tx_mbps: float | None
+    aggregate_rx_mbps: float | None
     error: str | None
 
 
 @dataclass
 class RunSummary:
+    timestamp: str
     total_pairs: int
     success_pairs: int
     failed_pairs: int
@@ -40,14 +42,14 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
                 PairSummary(
                     pair_id=result.pair_id,
                     success=False,
-                    tx_bps=None,
-                    rx_bps=None,
+                    tx_mbps=None,
+                    rx_mbps=None,
                     retransmits=None,
-                    reverse_tx_bps=None,
-                    reverse_rx_bps=None,
+                    reverse_tx_mbps=None,
+                    reverse_rx_mbps=None,
                     reverse_retransmits=None,
-                    aggregate_tx_bps=None,
-                    aggregate_rx_bps=None,
+                    aggregate_tx_mbps=None,
+                    aggregate_rx_mbps=None,
                     error=f"iperf exit code {result.client_returncode}",
                 )
             )
@@ -74,20 +76,25 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
         aggregate_tx_bps = _sum_optional(tx_bps, reverse_tx_bps)
         aggregate_rx_bps = _sum_optional(rx_bps, reverse_rx_bps)
 
+        _BPS_TO_MBPS = 1_000_000.0
+
+        def _to_mbps(v: float | None) -> float | None:
+            return round(v / _BPS_TO_MBPS, 2) if v is not None else None
+
         parse_error = result.parsed.get("parse_error") if isinstance(result.parsed, dict) else True
         if parse_error:
             pair_summaries.append(
                 PairSummary(
                     pair_id=result.pair_id,
                     success=False,
-                    tx_bps=None,
-                    rx_bps=None,
+                    tx_mbps=None,
+                    rx_mbps=None,
                     retransmits=None,
-                    reverse_tx_bps=None,
-                    reverse_rx_bps=None,
+                    reverse_tx_mbps=None,
+                    reverse_rx_mbps=None,
                     reverse_retransmits=None,
-                    aggregate_tx_bps=None,
-                    aggregate_rx_bps=None,
+                    aggregate_tx_mbps=None,
+                    aggregate_rx_mbps=None,
                     error="Could not parse iperf JSON output",
                 )
             )
@@ -97,20 +104,21 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
             PairSummary(
                 pair_id=result.pair_id,
                 success=True,
-                tx_bps=tx_bps,
-                rx_bps=rx_bps,
+                tx_mbps=_to_mbps(tx_bps),
+                rx_mbps=_to_mbps(rx_bps),
                 retransmits=retransmits,
-                reverse_tx_bps=reverse_tx_bps,
-                reverse_rx_bps=reverse_rx_bps,
+                reverse_tx_mbps=_to_mbps(reverse_tx_bps),
+                reverse_rx_mbps=_to_mbps(reverse_rx_bps),
                 reverse_retransmits=reverse_retransmits,
-                aggregate_tx_bps=aggregate_tx_bps,
-                aggregate_rx_bps=aggregate_rx_bps,
+                aggregate_tx_mbps=_to_mbps(aggregate_tx_bps),
+                aggregate_rx_mbps=_to_mbps(aggregate_rx_bps),
                 error=None,
             )
         )
 
     success_count = sum(1 for item in pair_summaries if item.success)
     return RunSummary(
+        timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         total_pairs=len(pair_summaries),
         success_pairs=success_count,
         failed_pairs=len(pair_summaries) - success_count,

@@ -23,8 +23,8 @@ def test_summarize_success() -> None:
     summary = summarize(results)
     assert summary.total_pairs == 1
     assert summary.success_pairs == 1
-    assert summary.pair_summaries[0].tx_bps == 1000.0
-    assert summary.pair_summaries[0].reverse_tx_bps is None
+    assert summary.pair_summaries[0].tx_mbps == round(1000.0 / 1_000_000, 2)
+    assert summary.pair_summaries[0].reverse_tx_mbps is None
 
 
 def test_summarize_bidir_success() -> None:
@@ -49,14 +49,14 @@ def test_summarize_bidir_success() -> None:
 
     summary = summarize(results)
     pair = summary.pair_summaries[0]
-    assert pair.tx_bps == 1000.0
-    assert pair.rx_bps == 900.0
+    assert pair.tx_mbps == round(1000.0 / 1_000_000, 2)
+    assert pair.rx_mbps == round(900.0 / 1_000_000, 2)
     assert pair.retransmits == 1
-    assert pair.reverse_tx_bps == 800.0
-    assert pair.reverse_rx_bps == 700.0
+    assert pair.reverse_tx_mbps == round(800.0 / 1_000_000, 2)
+    assert pair.reverse_rx_mbps == round(700.0 / 1_000_000, 2)
     assert pair.reverse_retransmits == 2
-    assert pair.aggregate_tx_bps == 1800.0
-    assert pair.aggregate_rx_bps == 1600.0
+    assert pair.aggregate_tx_mbps == round(1800.0 / 1_000_000, 2)
+    assert pair.aggregate_rx_mbps == round(1600.0 / 1_000_000, 2)
 
 
 def test_summarize_bidir_reverse_schema_success() -> None:
@@ -81,8 +81,8 @@ def test_summarize_bidir_reverse_schema_success() -> None:
 
     summary = summarize(results)
     pair = summary.pair_summaries[0]
-    assert pair.reverse_tx_bps == 800.0
-    assert pair.reverse_rx_bps == 700.0
+    assert pair.reverse_tx_mbps == round(800.0 / 1_000_000, 2)
+    assert pair.reverse_rx_mbps == round(700.0 / 1_000_000, 2)
     assert pair.reverse_retransmits == 2
-    assert pair.aggregate_tx_bps == 1800.0
-    assert pair.aggregate_rx_bps == 1600.0
+    assert pair.aggregate_tx_mbps == round(1800.0 / 1_000_000, 2)
+    assert pair.aggregate_rx_mbps == round(1600.0 / 1_000_000, 2)
