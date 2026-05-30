@@ -58,6 +58,7 @@ Options:
 - Use direct cables or known Layer-2 topology between paired ports.
 - Set `run.iperf_bidir: true` in YAML to run `iperf3` in bidirectional mode (`--bidir`).
 - Set `run.pre_iperf_delay_seconds` in YAML to wait after namespace/interface setup and before `iperf3` starts.
+- Set `run.expected_min_datarate_bps` and `run.expected_max_datarate_bps` in YAML to enforce throughput expectations.
 
 ## Disclaimer
 

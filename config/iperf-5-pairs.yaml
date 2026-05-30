@@ -5,6 +5,8 @@ run:
   iperf_extra_args: ["-P", "1"]
   iperf_bidir: false
   pre_iperf_delay_seconds: 2
+  expected_min_datarate_bps: 900000000
+  expected_max_datarate_bps: 1000000000
   timeout_seconds: 45
   protocol: tcp
 

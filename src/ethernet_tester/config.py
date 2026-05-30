@@ -24,6 +24,8 @@ class RunConfig:
     iperf_extra_args: list[str]
     iperf_bidir: bool
     pre_iperf_delay_seconds: float
+    expected_min_datarate_bps: float | None
+    expected_max_datarate_bps: float | None
     timeout_seconds: int
     protocol: str
 
@@ -71,6 +73,15 @@ def _optional_non_negative_float(
     return float(value)
 
 
+def _optional_positive_float_or_none(section: dict[str, Any], key: str) -> float | None:
+    value = section.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) <= 0:
+        raise ValueError(f"Invalid positive number field: {key}")
+    return float(value)
+
+
 def load_config(path: str | Path) -> AppConfig:
     path_obj = Path(path)
     if not path_obj.exists():
@@ -99,6 +110,12 @@ def load_config(path: str | Path) -> AppConfig:
         pre_iperf_delay_seconds=_optional_non_negative_float(
             run_raw, "pre_iperf_delay_seconds", default=0.0
         ),
+        expected_min_datarate_bps=_optional_positive_float_or_none(
+            run_raw, "expected_min_datarate_bps"
+        ),
+        expected_max_datarate_bps=_optional_positive_float_or_none(
+            run_raw, "expected_max_datarate_bps"
+        ),
         timeout_seconds=_required_int(run_raw, "timeout_seconds"),
         protocol=_required_str(run_raw, "protocol").lower(),
     )
@@ -110,6 +127,13 @@ def load_config(path: str | Path) -> AppConfig:
         raise ValueError(
             "run.timeout_seconds must be at least iperf_duration_seconds + 5 seconds"
         )
+
+    if (
+        run.expected_min_datarate_bps is not None
+        and run.expected_max_datarate_bps is not None
+        and run.expected_min_datarate_bps > run.expected_max_datarate_bps
+    ):
+        raise ValueError("expected_min_datarate_bps must be <= expected_max_datarate_bps")
 
     pairs: list[PairConfig] = []
     for index, item in enumerate(pairs_raw, start=1):

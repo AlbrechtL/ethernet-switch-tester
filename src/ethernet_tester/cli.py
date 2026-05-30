@@ -94,7 +94,7 @@ async def run_command(config_path: str, dry_run: bool, report_dir: str) -> None:
                 server.terminate()
                 await server.wait()
 
-        summary = summarize(results)
+        summary = summarize(results, cfg.run)
         out_dir = Path(report_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")

@@ -11,6 +11,7 @@ requires-python = ">=3.9"
 authors = [{ name = "ethernet-tester" }]
 dependencies = [
   "PyYAML>=6.0",
+  "pytest>=8.0",
 ]
 
 [project.scripts]

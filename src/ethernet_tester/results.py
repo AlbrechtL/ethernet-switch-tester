@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
+from ethernet_tester.config import RunConfig
 from ethernet_tester.iperf import IperfRunResult
 
 
@@ -33,7 +34,7 @@ class RunSummary:
         return asdict(self)
 
 
-def summarize(results: list[IperfRunResult]) -> RunSummary:
+def summarize(results: list[IperfRunResult], run_cfg: RunConfig | None = None) -> RunSummary:
     pair_summaries: list[PairSummary] = []
 
     for result in results:
@@ -106,6 +107,30 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
             )
             continue
 
+        expected_error = _validate_expected_datarate(
+            tx_bps=tx_bps,
+            rx_bps=rx_bps,
+            min_bps=run_cfg.expected_min_datarate_bps if run_cfg else None,
+            max_bps=run_cfg.expected_max_datarate_bps if run_cfg else None,
+        )
+        if expected_error:
+            pair_summaries.append(
+                PairSummary(
+                    pair_id=result.pair_id,
+                    success=False,
+                    tx_bps=tx_bps,
+                    rx_bps=rx_bps,
+                    retransmits=retransmits,
+                    reverse_tx_bps=reverse_tx_bps,
+                    reverse_rx_bps=reverse_rx_bps,
+                    reverse_retransmits=reverse_retransmits,
+                    aggregate_tx_bps=aggregate_tx_bps,
+                    aggregate_rx_bps=aggregate_rx_bps,
+                    error=expected_error,
+                )
+            )
+            continue
+
         pair_summaries.append(
             PairSummary(
                 pair_id=result.pair_id,
@@ -161,3 +186,24 @@ def _sum_optional(left: float | None, right: float | None) -> float | None:
     if not values:
         return None
     return sum(values)
+
+
+def _validate_expected_datarate(
+    tx_bps: float | None,
+    rx_bps: float | None,
+    min_bps: float | None,
+    max_bps: float | None,
+) -> str | None:
+    if min_bps is None and max_bps is None:
+        return None
+
+    if tx_bps is None or rx_bps is None:
+        return "Could not validate expected data rate due to missing throughput values"
+
+    if min_bps is not None and (tx_bps < min_bps or rx_bps < min_bps):
+        return f"Data rate below expected minimum: required >= {min_bps:.0f} bps"
+
+    if max_bps is not None and (tx_bps > max_bps or rx_bps > max_bps):
+        return f"Data rate above expected maximum: required <= {max_bps:.0f} bps"
+
+    return None
