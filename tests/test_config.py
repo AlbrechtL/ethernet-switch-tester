@@ -110,8 +110,8 @@ pairs:
       iperf_extra_args: []
       iperf_bidir: false
       pre_iperf_delay_seconds: 1
-      expected_min_datarate_bps: 900000000
-      expected_max_datarate_bps: 1000000000
+      expected_min_datarate_mbps: 900
+      expected_max_datarate_mbps: 1000
       timeout_seconds: 20
       protocol: tcp
 
@@ -126,8 +126,8 @@ pairs:
         )
 
         cfg = load_config(cfg_file)
-        assert cfg.run.expected_min_datarate_bps == 900000000
-        assert cfg.run.expected_max_datarate_bps == 1000000000
+        assert cfg.run.expected_min_datarate_mbps == 900
+        assert cfg.run.expected_max_datarate_mbps == 1000
 
 
     def test_load_config_rejects_min_datarate_above_max(tmp_path) -> None:
@@ -140,8 +140,8 @@ pairs:
       iperf_port_base: 5201
       iperf_extra_args: []
       iperf_bidir: false
-      expected_min_datarate_bps: 1000000000
-      expected_max_datarate_bps: 900000000
+      expected_min_datarate_mbps: 1000
+      expected_max_datarate_mbps: 900
       timeout_seconds: 20
       protocol: tcp
 
@@ -155,5 +155,5 @@ pairs:
             encoding="utf-8",
         )
 
-        with pytest.raises(ValueError, match="expected_min_datarate_bps"):
+        with pytest.raises(ValueError, match="expected_min_datarate_mbps"):
             load_config(cfg_file)

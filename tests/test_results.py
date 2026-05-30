@@ -11,8 +11,8 @@ def _default_run_cfg(**overrides):
         "iperf_extra_args": [],
         "iperf_bidir": False,
         "pre_iperf_delay_seconds": 0.0,
-        "expected_min_datarate_bps": None,
-        "expected_max_datarate_bps": None,
+        "expected_min_datarate_mbps": None,
+        "expected_max_datarate_mbps": None,
         "timeout_seconds": 20,
         "protocol": "tcp",
     }
@@ -145,17 +145,17 @@ def test_summarize_success_with_expected_datarate_range() -> None:
     summary = summarize(
         results,
         _default_run_cfg(
-            expected_min_datarate_bps=900_000_000,
-            expected_max_datarate_bps=1_000_000_000,
+            expected_min_datarate_mbps=900.0,
+            expected_max_datarate_mbps=1000.0,
         ),
     )
     pair = summary.pair_summaries[0]
 
     assert pair.success
-    assert pair.tx_bps is not None
-    assert pair.rx_bps is not None
-    assert 900_000_000 <= pair.tx_bps <= 1_000_000_000
-    assert 900_000_000 <= pair.rx_bps <= 1_000_000_000
+    assert pair.tx_mbps is not None
+    assert pair.rx_mbps is not None
+    assert 900.0 <= pair.tx_mbps <= 1000.0
+    assert 900.0 <= pair.rx_mbps <= 1000.0
 
 
 def test_summarize_fails_when_datarate_below_expected_min() -> None:
@@ -176,8 +176,8 @@ def test_summarize_fails_when_datarate_below_expected_min() -> None:
         )
     ]
 
-    summary = summarize(results, _default_run_cfg(expected_min_datarate_bps=900_000_000))
+    summary = summarize(results, _default_run_cfg(expected_min_datarate_mbps=900.0))
     pair = summary.pair_summaries[0]
 
     assert not pair.success
-    assert pair.error == "Data rate below expected minimum: required >= 900000000 bps"
+    assert pair.error == "Data rate below expected minimum: required >= 900.00 Mbps"

@@ -24,8 +24,8 @@ class RunConfig:
     iperf_extra_args: list[str]
     iperf_bidir: bool
     pre_iperf_delay_seconds: float
-    expected_min_datarate_bps: float | None
-    expected_max_datarate_bps: float | None
+    expected_min_datarate_mbps: float | None
+    expected_max_datarate_mbps: float | None
     timeout_seconds: int
     protocol: str
 
@@ -110,11 +110,11 @@ def load_config(path: str | Path) -> AppConfig:
         pre_iperf_delay_seconds=_optional_non_negative_float(
             run_raw, "pre_iperf_delay_seconds", default=0.0
         ),
-        expected_min_datarate_bps=_optional_positive_float_or_none(
-            run_raw, "expected_min_datarate_bps"
+        expected_min_datarate_mbps=_optional_positive_float_or_none(
+            run_raw, "expected_min_datarate_mbps"
         ),
-        expected_max_datarate_bps=_optional_positive_float_or_none(
-            run_raw, "expected_max_datarate_bps"
+        expected_max_datarate_mbps=_optional_positive_float_or_none(
+            run_raw, "expected_max_datarate_mbps"
         ),
         timeout_seconds=_required_int(run_raw, "timeout_seconds"),
         protocol=_required_str(run_raw, "protocol").lower(),
@@ -129,11 +129,11 @@ def load_config(path: str | Path) -> AppConfig:
         )
 
     if (
-        run.expected_min_datarate_bps is not None
-        and run.expected_max_datarate_bps is not None
-        and run.expected_min_datarate_bps > run.expected_max_datarate_bps
+        run.expected_min_datarate_mbps is not None
+        and run.expected_max_datarate_mbps is not None
+        and run.expected_min_datarate_mbps > run.expected_max_datarate_mbps
     ):
-        raise ValueError("expected_min_datarate_bps must be <= expected_max_datarate_bps")
+        raise ValueError("expected_min_datarate_mbps must be <= expected_max_datarate_mbps")
 
     pairs: list[PairConfig] = []
     for index, item in enumerate(pairs_raw, start=1):

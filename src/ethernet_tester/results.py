@@ -88,6 +88,13 @@ def summarize(results: list[IperfRunResult], run_cfg: RunConfig | None = None) -
         def _to_mbps(v: float | None) -> float | None:
             return round(v / _BPS_TO_MBPS, 2) if v is not None else None
 
+        tx_mbps = _to_mbps(tx_bps)
+        rx_mbps = _to_mbps(rx_bps)
+        reverse_tx_mbps = _to_mbps(reverse_tx_bps)
+        reverse_rx_mbps = _to_mbps(reverse_rx_bps)
+        aggregate_tx_mbps = _to_mbps(aggregate_tx_bps)
+        aggregate_rx_mbps = _to_mbps(aggregate_rx_bps)
+
         parse_error = result.parsed.get("parse_error") if isinstance(result.parsed, dict) else True
         if parse_error:
             pair_summaries.append(
@@ -108,24 +115,24 @@ def summarize(results: list[IperfRunResult], run_cfg: RunConfig | None = None) -
             continue
 
         expected_error = _validate_expected_datarate(
-            tx_bps=tx_bps,
-            rx_bps=rx_bps,
-            min_bps=run_cfg.expected_min_datarate_bps if run_cfg else None,
-            max_bps=run_cfg.expected_max_datarate_bps if run_cfg else None,
+            tx_mbps=tx_mbps,
+            rx_mbps=rx_mbps,
+            min_mbps=run_cfg.expected_min_datarate_mbps if run_cfg else None,
+            max_mbps=run_cfg.expected_max_datarate_mbps if run_cfg else None,
         )
         if expected_error:
             pair_summaries.append(
                 PairSummary(
                     pair_id=result.pair_id,
                     success=False,
-                    tx_bps=tx_bps,
-                    rx_bps=rx_bps,
+                    tx_mbps=tx_mbps,
+                    rx_mbps=rx_mbps,
                     retransmits=retransmits,
-                    reverse_tx_bps=reverse_tx_bps,
-                    reverse_rx_bps=reverse_rx_bps,
+                    reverse_tx_mbps=reverse_tx_mbps,
+                    reverse_rx_mbps=reverse_rx_mbps,
                     reverse_retransmits=reverse_retransmits,
-                    aggregate_tx_bps=aggregate_tx_bps,
-                    aggregate_rx_bps=aggregate_rx_bps,
+                    aggregate_tx_mbps=aggregate_tx_mbps,
+                    aggregate_rx_mbps=aggregate_rx_mbps,
                     error=expected_error,
                 )
             )
@@ -135,14 +142,14 @@ def summarize(results: list[IperfRunResult], run_cfg: RunConfig | None = None) -
             PairSummary(
                 pair_id=result.pair_id,
                 success=True,
-                tx_mbps=_to_mbps(tx_bps),
-                rx_mbps=_to_mbps(rx_bps),
+                tx_mbps=tx_mbps,
+                rx_mbps=rx_mbps,
                 retransmits=retransmits,
-                reverse_tx_mbps=_to_mbps(reverse_tx_bps),
-                reverse_rx_mbps=_to_mbps(reverse_rx_bps),
+                reverse_tx_mbps=reverse_tx_mbps,
+                reverse_rx_mbps=reverse_rx_mbps,
                 reverse_retransmits=reverse_retransmits,
-                aggregate_tx_mbps=_to_mbps(aggregate_tx_bps),
-                aggregate_rx_mbps=_to_mbps(aggregate_rx_bps),
+                aggregate_tx_mbps=aggregate_tx_mbps,
+                aggregate_rx_mbps=aggregate_rx_mbps,
                 error=None,
             )
         )
@@ -189,21 +196,21 @@ def _sum_optional(left: float | None, right: float | None) -> float | None:
 
 
 def _validate_expected_datarate(
-    tx_bps: float | None,
-    rx_bps: float | None,
-    min_bps: float | None,
-    max_bps: float | None,
+    tx_mbps: float | None,
+    rx_mbps: float | None,
+    min_mbps: float | None,
+    max_mbps: float | None,
 ) -> str | None:
-    if min_bps is None and max_bps is None:
+    if min_mbps is None and max_mbps is None:
         return None
 
-    if tx_bps is None or rx_bps is None:
+    if tx_mbps is None or rx_mbps is None:
         return "Could not validate expected data rate due to missing throughput values"
 
-    if min_bps is not None and (tx_bps < min_bps or rx_bps < min_bps):
-        return f"Data rate below expected minimum: required >= {min_bps:.0f} bps"
+    if min_mbps is not None and (tx_mbps < min_mbps or rx_mbps < min_mbps):
+        return f"Data rate below expected minimum: required >= {min_mbps:.2f} Mbps"
 
-    if max_bps is not None and (tx_bps > max_bps or rx_bps > max_bps):
-        return f"Data rate above expected maximum: required <= {max_bps:.0f} bps"
+    if max_mbps is not None and (tx_mbps > max_mbps or rx_mbps > max_mbps):
+        return f"Data rate above expected maximum: required <= {max_mbps:.2f} Mbps"
 
     return None

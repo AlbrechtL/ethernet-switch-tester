@@ -1,12 +1,12 @@
 run:
   namespace_prefix: ethperf
-  iperf_duration_seconds: 60
+  iperf_duration_seconds: 15
   iperf_port_base: 5201
   iperf_extra_args: ["-P", "1"]
   iperf_bidir: true
   pre_iperf_delay_seconds: 2
-  expected_min_datarate_bps: 900000000
-  expected_max_datarate_bps: 1000000000
+  expected_min_datarate_mbps: 900
+  expected_max_datarate_mbps: 1000
   timeout_seconds: 75
   protocol: tcp
 
