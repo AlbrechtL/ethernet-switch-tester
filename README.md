@@ -57,6 +57,7 @@ Options:
 - This tool assumes each interface is dedicated to one test pair during a run.
 - Use direct cables or known Layer-2 topology between paired ports.
 - Set `run.iperf_bidir: true` in YAML to run `iperf3` in bidirectional mode (`--bidir`).
+- Set `run.pre_iperf_delay_seconds` in YAML to wait after namespace/interface setup and before `iperf3` starts.
 
 ## Disclaimer
 

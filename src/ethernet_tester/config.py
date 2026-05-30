@@ -23,6 +23,7 @@ class RunConfig:
     iperf_port_base: int
     iperf_extra_args: list[str]
     iperf_bidir: bool
+    pre_iperf_delay_seconds: float
     timeout_seconds: int
     protocol: str
 
@@ -61,6 +62,15 @@ def _optional_bool(section: dict[str, Any], key: str, default: bool = False) -> 
     return value
 
 
+def _optional_non_negative_float(
+    section: dict[str, Any], key: str, default: float = 0.0
+) -> float:
+    value = section.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) < 0:
+        raise ValueError(f"Invalid non-negative number field: {key}")
+    return float(value)
+
+
 def load_config(path: str | Path) -> AppConfig:
     path_obj = Path(path)
     if not path_obj.exists():
@@ -86,12 +96,20 @@ def load_config(path: str | Path) -> AppConfig:
         iperf_port_base=_required_int(run_raw, "iperf_port_base", min_value=1),
         iperf_extra_args=_required_list_of_str(run_raw, "iperf_extra_args"),
         iperf_bidir=_optional_bool(run_raw, "iperf_bidir", default=False),
+        pre_iperf_delay_seconds=_optional_non_negative_float(
+            run_raw, "pre_iperf_delay_seconds", default=0.0
+        ),
         timeout_seconds=_required_int(run_raw, "timeout_seconds"),
         protocol=_required_str(run_raw, "protocol").lower(),
     )
 
     if run.protocol not in {"tcp", "udp"}:
         raise ValueError("run.protocol must be tcp or udp")
+
+    if run.timeout_seconds < run.iperf_duration_seconds + 5:
+        raise ValueError(
+            "run.timeout_seconds must be at least iperf_duration_seconds + 5 seconds"
+        )
 
     pairs: list[PairConfig] = []
     for index, item in enumerate(pairs_raw, start=1):

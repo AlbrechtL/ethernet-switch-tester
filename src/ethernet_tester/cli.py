@@ -84,6 +84,9 @@ async def run_command(config_path: str, dry_run: bool, report_dir: str) -> None:
             ns_pair = await setup_pair_network(pair, cfg.run)
             namespace_by_pair[pair.id] = ns_pair
 
+        if cfg.run.pre_iperf_delay_seconds > 0:
+            await asyncio.sleep(cfg.run.pre_iperf_delay_seconds)
+
         results, servers = await run_parallel_iperf(cfg.pairs, cfg.run, namespace_by_pair)
 
         for server in servers:

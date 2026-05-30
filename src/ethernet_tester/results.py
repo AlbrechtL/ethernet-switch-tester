@@ -38,6 +38,12 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
 
     for result in results:
         if result.client_returncode != 0:
+            parsed_error = result.parsed.get("error") if isinstance(result.parsed, dict) else None
+            error_message = (
+                f"iperf error: {parsed_error}"
+                if isinstance(parsed_error, str) and parsed_error.strip()
+                else f"iperf exit code {result.client_returncode}"
+            )
             pair_summaries.append(
                 PairSummary(
                     pair_id=result.pair_id,
@@ -50,7 +56,7 @@ def summarize(results: list[IperfRunResult]) -> RunSummary:
                     reverse_retransmits=None,
                     aggregate_tx_mbps=None,
                     aggregate_rx_mbps=None,
-                    error=f"iperf exit code {result.client_returncode}",
+                    error=error_message,
                 )
             )
             continue

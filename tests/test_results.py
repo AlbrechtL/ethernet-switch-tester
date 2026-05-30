@@ -86,3 +86,21 @@ def test_summarize_bidir_reverse_schema_success() -> None:
     assert pair.reverse_retransmits == 2
     assert pair.aggregate_tx_mbps == round(1800.0 / 1_000_000, 2)
     assert pair.aggregate_rx_mbps == round(1600.0 / 1_000_000, 2)
+
+
+def test_summarize_failure_uses_iperf_error_message() -> None:
+    results = [
+        IperfRunResult(
+            pair_id="pair01",
+            client_namespace="a",
+            server_namespace="b",
+            client_returncode=1,
+            raw_output="{}",
+            parsed={"error": "No route to host"},
+        )
+    ]
+
+    summary = summarize(results)
+    assert summary.total_pairs == 1
+    assert summary.success_pairs == 0
+    assert summary.pair_summaries[0].error == "iperf error: No route to host"
