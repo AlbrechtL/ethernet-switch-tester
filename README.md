@@ -1,64 +1,134 @@
 # ethernet-switch-tester
 
-Linux Ethernet performance test harness using network namespaces and `iperf3`.
+Linux Ethernet validation toolkit for OpenWrt-based switches.
 
-## Features
+It combines:
 
-- Isolate each interface pair in dedicated namespaces.
-- Run multiple `iperf3` pairs concurrently.
-- Parse and aggregate `iperf3 --json` results.
-- Provide dry-run and cleanup commands.
+- Throughput testing using Linux namespaces and `iperf3`
+- Hardware-in-the-loop DUT testing over UART with `pytest` + `labgrid`
+- Topology-driven VLAN isolation scenarios
+
+## What Is Covered
+
+- Concurrent multi-pair `iperf3` throughput checks
+- Port admin up/down behavior on DUT switch ports
+- VLAN isolation and intra-VLAN connectivity from topology scenarios
+- Structured JSON reporting for throughput runs
 
 ## Requirements
 
-- Linux with `ip` (`iproute2`) and `iperf3` installed.
-- Root privileges (or sufficient capabilities) for namespace and link operations.
+- Linux host with:
+	- `ip` (`iproute2`)
+	- `iperf3`
+	- `sudo` with non-interactive access for test commands (`sudo -n`)
 - Python 3.9+
+- Physical DUT + UART adapter for hardware tests
 
-## Quick Start
+## Install
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
-
-# sudo does not inherit the venv PATH, so pass the binary explicitly:
-sudo "$(which ethernet-tester)" run --config config/example.yaml --dry-run
 ```
 
-## Commands
+## Throughput CLI Usage
 
-- `sudo "$(which ethernet-tester)" run --config <path>`: Execute test.
-- `sudo "$(which ethernet-tester)" run --config <path> --dry-run`: Validate and print actions.
-- `sudo "$(which ethernet-tester)" cleanup --prefix ethperf`: Remove leftover namespaces from previous runs.
+```bash
+# Dry-run
+sudo "$(which ethernet-tester)" run --config config/iperf-4-pairs-openwrt.yaml --dry-run
+
+# Execute
+sudo "$(which ethernet-tester)" run --config config/iperf-4-pairs-openwrt.yaml
+
+# Cleanup stale namespaces
+sudo "$(which ethernet-tester)" cleanup --prefix ethperf
+```
+
+Reports are written to `reports/ethernet-test-<timestamp>.json`.
+
+## Hardware Test Setup (pytest + labgrid)
+
+The hardware test flow uses these files:
+
+- `labgrid/environment.yaml`: UART target definition (`RawSerialPort`, `SerialDriver`, `ShellDriver`)
+- `config/openwrt-8port-topology.yaml`: DUT ports, host interface mapping, traffic pairs, VLAN scenarios
+- `tests/hardware/`: hardware test suite (`test_smoke.py`, `test_port_link.py`, `test_vlan.py`)
+
+Optional environment overrides:
+
+```bash
+export LABGRID_ENV=labgrid/environment.yaml
+export ETHERNET_TESTER_TOPOLOGY=config/openwrt-8port-topology.yaml
+```
+
+## Running Tests
+
+```bash
+# All tests
+./.venv/bin/python -m pytest
+
+# Unit tests only
+./.venv/bin/python -m pytest tests/test_config.py tests/test_openwrt.py tests/test_pairing.py tests/test_results.py tests/test_topology.py
+
+# Hardware tests only
+./.venv/bin/python -m pytest tests/hardware
+
+# VLAN scenarios only
+./.venv/bin/python -m pytest tests/hardware/test_vlan.py
+```
+
+Useful marker filtering:
+
+```bash
+./.venv/bin/python -m pytest -m hardware
+./.venv/bin/python -m pytest -m "hardware and vlan"
+./.venv/bin/python -m pytest -m "hardware and link"
+```
+
+## VLAN Scenario Model
+
+VLAN tests are scenario-driven from `config/openwrt-8port-topology.yaml`.
+Each scenario defines:
+
+- `id`
+- `vlan_id`
+- `member_ports`
+- `isolated_ports`
+
+For each scenario, the test:
+
+1. Applies UCI `bridge-vlan` config on the DUT
+2. Creates host namespaces and assigns tester interfaces
+3. Verifies connectivity within each group
+4. Verifies isolation between member and isolated groups
+5. Restores DUT network config and cleans up host namespaces
 
 ## Production Loop Script
 
-Use the wrapper script for production testing where operators enter a serial number for each device:
+Use the production wrapper for serial-numbered batch runs:
 
 ```bash
-sudo ./scripts/production-test-loop.sh --config config/iperf-2-pairs-usb.yaml
+sudo ./scripts/production-test-loop.sh --config config/iperf-4-pairs-openwrt.yaml
 ```
 
 Behavior:
 
-- Prompts for serial number (`Enter serial (Ctrl+C to exit):`).
-- Runs `ethernet-tester run` once for that serial.
-- Renames the generated report to `<serial>-ethernet-test-<timestamp>.json`.
-- Repeats for the next serial until `Ctrl+C` is pressed.
+- Prompts for serial number (`Enter serial (Ctrl+C to exit):`)
+- Runs one throughput test per serial
+- Renames report to `<serial>-ethernet-test-<timestamp>.json`
+- Repeats until interrupted
 
 Options:
 
-- `--report-dir <dir>`: Final report directory (default: `reports`).
-- `--tester-bin <path>`: Path to `ethernet-tester` binary (or set `ETHERNET_TESTER_BIN`).
+- `--report-dir <dir>` (default: `reports`)
+- `--tester-bin <path>` (or `ETHERNET_TESTER_BIN`)
 
 ## Notes
 
-- This tool assumes each interface is dedicated to one test pair during a run.
-- Use direct cables or known Layer-2 topology between paired ports.
-- Set `run.iperf_bidir: true` in YAML to run `iperf3` in bidirectional mode (`--bidir`).
-- Set `run.pre_iperf_delay_seconds` in YAML to wait after namespace/interface setup and before `iperf3` starts.
-- Set `run.expected_min_datarate_mbps` and `run.expected_max_datarate_mbps` in YAML to enforce throughput expectations.
+- Hardware tests marked `destructive` modify DUT network state and then restore it.
+- Namespace cleanup targets `ethvlan-*` for VLAN tests and `ethperf*` for throughput runs.
+- On this DUT class, rely on `ip link show` and `uci show network` for diagnostics.
 
 ## Disclaimer
 

@@ -6,7 +6,7 @@ import json
 import os
 import signal
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ethernet_tester.config import load_config
@@ -97,7 +97,7 @@ async def run_command(config_path: str, dry_run: bool, report_dir: str) -> None:
         summary = summarize(results, cfg.run)
         out_dir = Path(report_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         report_file = out_dir / f"ethernet-test-{timestamp}.json"
         report_file.write_text(json.dumps(summary.to_dict(), indent=2), encoding="utf-8")
 

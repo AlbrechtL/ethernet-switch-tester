@@ -1,0 +1,12 @@
+targets:
+  dut:
+    resources:
+      - RawSerialPort:
+          port: /dev/ttyUSB1
+          speed: 115200
+    drivers:
+      - SerialDriver: {}
+      - ShellDriver:
+          prompt: 'root@OpenWrt:~# '
+          login_prompt: 'login: '
+          username: 'root'

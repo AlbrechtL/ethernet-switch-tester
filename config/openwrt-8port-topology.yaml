@@ -1,0 +1,66 @@
+dut:
+  name: openwrt-8port-switch
+  backend: dsa
+  uart:
+    device: /dev/ttyUSB1
+    baudrate: 115200
+    prompt: "# "
+
+ports:
+  - name: lan1
+    tester_interface: enp3s0f0
+    role: access
+  - name: lan2
+    tester_interface: enp3s0f1
+    role: access
+  - name: lan3
+    tester_interface: enp3s0f2
+    role: access
+  - name: lan4
+    tester_interface: enp3s0f3
+    role: access
+  - name: lan5
+    tester_interface: enp1s0f0
+    role: access
+  - name: lan6
+    tester_interface: enp1s0f1
+    role: access
+  - name: lan7
+    tester_interface: enp1s0f2
+    role: access
+  - name: lan8
+    tester_interface: enp1s0f3
+    role: access
+
+baseline_profiles:
+  - name: gigabit-default
+    throughput_mbps: 940
+    min_percentage: 95
+
+traffic_pairs:
+  - id: lan1-lan2
+    source_port: lan1
+    destination_port: lan2
+    baseline_profile: gigabit-default
+  - id: lan3-lan4
+    source_port: lan3
+    destination_port: lan4
+    baseline_profile: gigabit-default
+  - id: lan5-lan6
+    source_port: lan5
+    destination_port: lan6
+    baseline_profile: gigabit-default
+  - id: lan7-lan8
+    source_port: lan7
+    destination_port: lan8
+    baseline_profile: gigabit-default
+
+vlan_scenarios:
+  - id: vlan100-isolation
+    vlan_id: 100
+    member_ports: [lan1, lan2, lan3, lan4]
+    isolated_ports: [lan5, lan6, lan7, lan8]
+  - id: vlan200-isolation
+    vlan_id: 200
+    member_ports: [lan5, lan6, lan7, lan8]
+    isolated_ports: [lan1, lan2, lan3, lan4]

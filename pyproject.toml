@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 authors = [{ name = "ethernet-tester" }]
 dependencies = [
+  "labgrid>=24.0",
   "PyYAML>=6.0",
   "pytest>=8.0",
 ]
@@ -22,3 +23,16 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "hardware: requires access to physical test hardware",
+  "uart: requires serial/UART connectivity to the DUT",
+  "throughput: validates line-rate or baseline-relative throughput",
+  "vlan: exercises VLAN forwarding and isolation",
+  "rstp: exercises Rapid Spanning Tree behavior",
+  "link: toggles or validates port link state changes",
+  "destructive: modifies DUT networking state and must restore it",
+  "slow: long-running or soak-style scenarios",
+]
